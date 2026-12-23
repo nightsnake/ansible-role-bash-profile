@@ -1,96 +1,93 @@
+# {{ ansible_managed }}
 # common bash config
+
 # If not running interactively, don't do anything
 case $- in
     *i*) ;;
       *) return;;
 esac
 
-force_color_prompt=yes
-
-if [ -n "$force_color_prompt" ]; then
-    if [ -x /usr/bin/tput ] && tput setaf 1 >&/dev/null; then
-        # We have color support; assume it's compliant with Ecma-48
-        # (ISO/IEC-6429). (Lack of such support is extremely rare, and such
-        # a case would tend to support setf rather than setaf.)
-        color_prompt=yes
-    else
-        color_prompt=
-    fi
-fi
-
-if [ "$color_prompt" = yes ]; then
-    PS1='${debian_chroot:+($debian_chroot)}\[\033[01;36m\]\u\[\033[00m\]@\[\033[01;32m\]$(hostname -f)\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
-else
-    PS1='\u@$(hostname -f):\w\$ '
-fi
-unset color_prompt force_color_prompt
-
-# enable color support of ls and also add handy aliases
-if [ -x /usr/bin/dircolors ]; then
-    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
-{% for alias in aliases %}
-{% if alias.color %}
-    alias {{ alias.alias }}='{{ alias.command }} --color=auto'
-{% endif%}
-{% endfor %}
-fi
-
-{% for alias in aliases %}
-{% if not alias.color %}
-    alias {{ alias.alias }}='{{ alias.command }}'
-{% endif%}
-{% endfor %}
-
-{%if bash_completion_enabled %}
-if ! shopt -oq posix; then
-  if [ -f /usr/share/bash-completion/bash_completion ]; then
-    . /usr/share/bash-completion/bash_completion
-  elif [ -f /etc/bash_completion ]; then
-    . /etc/bash_completion
-  fi
-fi
-{% endif %}
-
-function __git__branch {
-    git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
+# ---------------------------------------------------------------------------
+# Prompt helpers
+# ---------------------------------------------------------------------------
+__git_branch() {
+    local branch
+    branch="$(git symbolic-ref --short HEAD 2>/dev/null)"
+    [ -n "$branch" ] && printf ' (%s)' "$branch"
 }
 
-function __venv_name {
+__venv_name() {
     if [[ -n "$VIRTUAL_ENV" ]]; then
-        echo "\[\033[1;35m\](${VIRTUAL_ENV##*/})\[\033[0m\]"
+        printf '\[\033[1;35m\](%s)\[\033[0m\]' "${VIRTUAL_ENV##*/}"
     fi
 }
 
-function __update_ps1 {
+__update_ps1() {
     local cols=${COLUMNS:-80}
-    local dummy=$(printf "%*s" $((cols-1)) " ")
-    
+    local dummy main_color bright_color
+    dummy="$(printf '%*s' $((cols - 1)) ' ')"
+
     if [[ $EUID -eq 0 ]]; then
-        local main_color="\[\033[0;31m\]"
-        local bright_color="\[\033[1;31m\]"
+        main_color='\[\033[0;31m\]'
+        bright_color='\[\033[1;31m\]'
     else
-        local main_color="\[\033[0;32m\]"
-        local bright_color="\[\033[1;32m\]"
+        main_color='\[\033[0;32m\]'
+        bright_color='\[\033[1;32m\]'
     fi
-    
+
     PS1="${main_color}${dummy}\[\033[0m\]\n"
     PS1+="${main_color}┌[ ${bright_color}\H${main_color}: \w ${main_color}]\[\033[0m\]\n"
-    PS1+="${main_color}└[ \[\033[1;34m\](\t)\[\033[0m\]\[\033[1;31m\]$(__git__branch)\[\033[0;31m\] \[\033[0m\]$(__venv_name)${bright_color}\u${main_color} ]-> \[\033[0m\]"
+    PS1+="${main_color}└[ \[\033[1;34m\](\t)\[\033[0m\]\[\033[1;31m\]$(__git_branch)\[\033[0;31m\] \[\033[0m\]$(__venv_name)${bright_color}\u${main_color} ]-> \[\033[0m\]"
 }
 
 PROMPT_COMMAND=__update_ps1
 
-{% if user_custom_entries is defined %}
-    {{ user_custom_entries }}
+# ---------------------------------------------------------------------------
+# Aliases
+# ---------------------------------------------------------------------------
+{% for alias in aliases %}
+{% if alias.color %}
+alias {{ alias.alias }}='{{ alias.command }} --color=auto'
+{% else %}
+alias {{ alias.alias }}='{{ alias.command }}'
+{% endif %}
+{% endfor %}
+
+# enable color support of ls and also add handy aliases
+if [ -x /usr/bin/dircolors ]; then
+    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+fi
+
+# enable bash completion
+{% if bash_completion_enabled %}
+if ! shopt -oq posix; then
+    if [ -f /usr/share/bash-completion/bash_completion ]; then
+        . /usr/share/bash-completion/bash_completion
+    elif [ -f /etc/bash_completion ]; then
+        . /etc/bash_completion
+    fi
+fi
 {% endif %}
 
-PATH=$PATH:/sbin:/usr/sbin:/usr/local/bin:/usr/local/sbin
+{% if user_custom_entries is defined and user_custom_entries | length > 0 %}
+# user custom entries
+{{ user_custom_entries }}
+{% endif %}
+
+# ---------------------------------------------------------------------------
+# History
+# ---------------------------------------------------------------------------
+export HISTCONTROL={{ history_control }}
+export HISTSIZE={{ history_size }}
+export HISTFILESIZE={{ history_file_size }}
+export HISTTIMEFORMAT={{ history_time_format }}
 shopt -s histappend
 shopt -s checkwinsize
-HISTCONTROL={{ history_control }}
-HISTSIZE={{ history_size }}
-HISTFILESIZE={{ history_file_size }}
-HISTTIMEFORMAT={{ history_time_format }}
+
+# ---------------------------------------------------------------------------
+# Misc
+# ---------------------------------------------------------------------------
+export PATH="$PATH:/sbin:/usr/sbin:/usr/local/bin:/usr/local/sbin"
 
 # Alias definitions.
 if [ -f ~/.bash_aliases ]; then
@@ -99,11 +96,3 @@ fi
 
 # make less more friendly for non-text input files, see lesspipe(1)
 [ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
-
-# set a fancy prompt (non-color, unless we know we "want" color)
-case "$TERM" in
-    xterm-color|*-256color) color_prompt=yes;;
-esac
-
-unset use_color safe_term match_lhs
-source /etc/profile
