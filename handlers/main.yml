@@ -1,2 +1,2 @@
 ---
-# handlers file for bash-profile
+# This role does not restart any services, so no handlers are required.

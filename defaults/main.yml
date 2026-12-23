@@ -1,26 +1,29 @@
 ---
 # defaults file for bash-profile
 
-# list of aliases used in bashrc
+# List of aliases to add to .bashrc. `color: true` appends `--color=auto`.
 aliases:
-  - { alias: "ls", command: "ls ", color: true }
+  - { alias: "ls", command: "ls", color: true }
   - { alias: "grep", command: "grep", color: true }
   - { alias: "ll", command: "ls -alF", color: false }
   - { alias: "la", command: "ls -A", color: false }
   - { alias: "l", command: "ls -CF", color: false }
   - { alias: "lz", command: "ls -Z", color: false }
 
-# list of exisiting users that .bashrc would be changed
+# Users whose .bashrc will be replaced (must already exist on the host).
 affected_users:
   - root
   - ansible
 
+# Source the system-wide bash completion script.
 bash_completion_enabled: true
-# history_control values: ignorespace, ignoredups, ignoreboth
+
+# history_control values: ignorespace, ignoredups, ignoreboth, erasedups
 history_control: ignoreboth
 history_size: 1000
 history_file_size: 2000
 history_time_format: '"%Y/%m/%d %T "'
-# custom_entries allows to add additional line not included in role.
-# custom_entries:
-#user_custom_entries:
+
+# Optional: additional raw lines appended verbatim to the generated .bashrc
+# (e.g. a tmux auto-attach snippet).
+user_custom_entries: ""
