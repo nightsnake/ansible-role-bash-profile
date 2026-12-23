@@ -90,6 +90,12 @@ With custom users, aliases and extra entries:
   only present on some hosts.
 * The previous `.bashrc` is preserved with a timestamped backup by Ansible.
 * `.bashrc` is written with `0644` permissions, owned by the target user.
+* **History is flushed to disk after every command** (`history -a` runs from
+  `PROMPT_COMMAND`). Without this, bash only writes history on a clean exit, so
+  an unclean exit — an unexpected reboot, a `tmux` server being killed, a
+  dropped SSH connection — silently discards everything typed since the last
+  flush. This matters especially when auto-attaching `tmux` on login (see the
+  example above), because the interactive shell then never exits cleanly.
 
 ## Testing (molecule)
 
@@ -103,6 +109,9 @@ the role against Debian 12 and Ubuntu 24.04 containers and verifies that:
 * The prompt functions load in an interactive shell without errors.
 * A regression check asserts the file does **not** re-source `/etc/profile`
   (see the bug note below).
+* A functional test starts an interactive shell, feeds it a command, SIGKILLs
+  it (simulating an unexpected reboot) and asserts the command is already in
+  `.bash_history` — proving the per-command flush works.
 
 ```bash
 molecule test -s default
