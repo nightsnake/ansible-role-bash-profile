@@ -20,8 +20,50 @@
     - name: Assert prompt function is configured
       ansible.builtin.assert:
         that:
-          - "'PROMPT_COMMAND=__update_ps1' in _root_bashrc"
-          - "'PROMPT_COMMAND=__update_ps1' in _user_bashrc"
+          - "'__update_ps1' in _root_bashrc"
+          - "'__update_ps1' in _user_bashrc"
+
+    # Regression test: without `history -a` in PROMPT_COMMAND, bash only flushes
+    # history on a clean exit, so an unexpected reboot / tmux server kill loses
+    # everything typed since the last flush.
+    - name: Assert PROMPT_COMMAND flushes history after each command
+      ansible.builtin.assert:
+        that:
+          - "'history -a' in _root_bashrc"
+          - "'history -a' in _user_bashrc"
+
+    # Functional regression test: history must be flushed to disk *before* the
+    # shell exits cleanly. We start an interactive bash, feed it a command,
+    # keep it alive with a trailing sleep, then SIGKILL it (unexpected reboot).
+    # Without `history -a` in PROMPT_COMMAND the command is lost; with it, the
+    # command is already in .bash_history at the time of the kill.
+    - name: Functional test - history survives SIGKILL
+      ansible.builtin.shell: |
+        set -euo pipefail
+        probe_home=/tmp/histprobe
+        rm -rf "$probe_home"
+        mkdir -p "$probe_home"
+        cp /root/.bashrc "$probe_home/.bashrc"
+        printf 'if [ -n "$BASH_VERSION" ]; then\n  [ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"\nfi\n' > "$probe_home/.profile"
+        rm -f "$probe_home/.bash_history"
+        { echo 'echo probe_marker_command'; sleep 30; } | HOME="$probe_home" bash -i >/dev/null 2>&1 &
+        pid=$!
+        sleep 2
+        if grep -q probe_marker_command "$probe_home/.bash_history" 2>/dev/null; then
+          echo "result=PASS"
+        else
+          echo "result=FAIL"
+        fi
+        kill -9 "$pid" 2>/dev/null || true
+      register: _hist_probe
+      changed_when: false
+      args:
+        executable: /bin/bash
+
+    - name: Assert history flushed before clean exit
+      ansible.builtin.assert:
+        that:
+          - "'result=PASS' in _hist_probe.stdout"
 
     - name: Assert aliases are rendered
       ansible.builtin.assert:
