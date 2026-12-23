@@ -40,7 +40,11 @@ __update_ps1() {
     PS1+="${main_color}└[ \[\033[1;34m\](\t)\[\033[0m\]\[\033[1;31m\]$(__git_branch)\[\033[0;31m\] \[\033[0m\]$(__venv_name)${bright_color}\u${main_color} ]-> \[\033[0m\]"
 }
 
-PROMPT_COMMAND=__update_ps1
+# Append each command to the history file as soon as it is entered. Bash only
+# writes history on a clean exit; without this, an unclean exit (unexpected
+# reboot, tmux server kill, dropped SSH connection) silently loses everything
+# typed since the last flush — which is every command when running under tmux.
+PROMPT_COMMAND="history -a; __update_ps1"
 
 # ---------------------------------------------------------------------------
 # Aliases
