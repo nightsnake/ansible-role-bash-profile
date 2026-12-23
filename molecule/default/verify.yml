@@ -1,0 +1,78 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read deployed bashrc files
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      loop:
+        - /root/.bashrc
+        - /home/testuser/.bashrc
+      register: _bashrc_files
+
+    - name: Set decoded contents as facts
+      ansible.builtin.set_fact:
+        _root_bashrc: "{{ _bashrc_files.results[0].content | b64decode }}"
+        _user_bashrc: "{{ _bashrc_files.results[1].content | b64decode }}"
+
+    - name: Assert prompt function is configured
+      ansible.builtin.assert:
+        that:
+          - "'PROMPT_COMMAND=__update_ps1' in _root_bashrc"
+          - "'PROMPT_COMMAND=__update_ps1' in _user_bashrc"
+
+    - name: Assert aliases are rendered
+      ansible.builtin.assert:
+        that:
+          - "'alias ll' in _root_bashrc"
+          - "'alias ls' in _root_bashrc"
+          - "'--color=auto' in _root_bashrc"
+
+    # Regression test: the bug was `source /etc/profile` at the end of .bashrc,
+    # which re-sourced the system profile on every login/su/sudo and produced
+    # "-bash: fg: no job control" / "-a: command not found".
+    - name: Assert bashrc does NOT re-source /etc/profile
+      ansible.builtin.assert:
+        that:
+          - "'source /etc/profile' not in _root_bashrc"
+          - "'source /etc/profile' not in _user_bashrc"
+
+    - name: Assert git branch helper uses symbolic-ref (fixed sed)
+      ansible.builtin.assert:
+        that:
+          - "'git symbolic-ref --short HEAD' in _root_bashrc"
+
+    - name: Syntax-check deployed bashrc files
+      ansible.builtin.command: bash -n "{{ item }}"
+      changed_when: false
+      loop:
+        - /root/.bashrc
+        - /home/testuser/.bashrc
+
+    - name: Load bashrc interactively and confirm functions are defined
+      ansible.builtin.shell: bash -ic 'source /root/.bashrc; declare -F __update_ps1 __git_branch __venv_name'
+      register: _loaded
+      changed_when: false
+      environment:
+        HOME: /root
+
+    - name: Assert prompt functions load without errors
+      ansible.builtin.assert:
+        that:
+          - "'__update_ps1' in _loaded.stdout"
+          - "'__git_branch' in _loaded.stdout"
+          - "'__venv_name' in _loaded.stdout"
+          - "'command not found' not in _loaded.stderr"
+
+    - name: Stat testuser bashrc
+      ansible.builtin.stat:
+        path: /home/testuser/.bashrc
+      register: _testuser_bashrc
+
+    - name: Assert ownership and permissions
+      ansible.builtin.assert:
+        that:
+          - _testuser_bashrc.stat.pw_name == 'testuser'
+          - _testuser_bashrc.stat.mode == '0644'
