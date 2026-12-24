@@ -22,7 +22,7 @@ bash_completion_enabled: true
 history_control: ignoreboth
 history_size: 1000
 history_file_size: 2000
-history_time_format: '"%Y/%m/%d %T "'
+history_time_format: "%Y/%m/%d %T "
 
 # Optional: additional raw lines appended verbatim to the generated .bashrc
 # (e.g. a tmux auto-attach snippet).
