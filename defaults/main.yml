@@ -27,4 +27,8 @@ history_time_format: '"%Y/%m/%d %T "'
 # Optional: additional raw lines appended verbatim to the generated .bashrc
 # (e.g. a tmux auto-attach snippet).
 user_custom_entries: ""
-prompt_command: "${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a; history -c; history -r"
+
+# Optional: extra command(s) appended to PROMPT_COMMAND, after the prompt
+# updater (__update_ps1) and the history flush (history -a). For example, set
+# to 'history -c; history -r' to share history across simultaneous shells.
+prompt_command: ""

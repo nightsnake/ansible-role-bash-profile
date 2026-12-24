@@ -34,6 +34,7 @@ Python virtualenv name), handy aliases and tuned history settings.
 | `history_file_size` | `2000` | `HISTFILESIZE`. |
 | `history_time_format` | `"%Y/%m/%d %T "` | `HISTTIMEFORMAT` value. |
 | `user_custom_entries` | `""` | Extra raw lines appended verbatim. |
+| `prompt_command` | `""` | Extra command(s) appended to `PROMPT_COMMAND` (after the prompt updater and history flush). |
 
 ### Aliases
 
@@ -96,6 +97,9 @@ With custom users, aliases and extra entries:
   dropped SSH connection — silently discards everything typed since the last
   flush. This matters especially when auto-attaching `tmux` on login (see the
   example above), because the interactive shell then never exits cleanly.
+* `PROMPT_COMMAND` always runs the prompt updater (`__update_ps1`) and the
+  history flush (`history -a`); set `prompt_command` to append extra hooks
+  (e.g. `history -c; history -r` to share history across simultaneous shells).
 
 ## Testing (molecule)
 

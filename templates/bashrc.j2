@@ -44,7 +44,8 @@ __update_ps1() {
 # writes history on a clean exit; without this, an unclean exit (unexpected
 # reboot, tmux server kill, dropped SSH connection) silently loses everything
 # typed since the last flush — which is every command when running under tmux.
-PROMPT_COMMAND="history -a; __update_ps1"
+# `prompt_command` (default empty) is appended as an optional extra hook.
+PROMPT_COMMAND="history -a; __update_ps1{% if prompt_command is defined and prompt_command | length > 0 %}; {{ prompt_command }}{% endif %}"
 
 # ---------------------------------------------------------------------------
 # Aliases
@@ -92,7 +93,6 @@ shopt -s checkwinsize
 # Misc
 # ---------------------------------------------------------------------------
 export PATH="$PATH:/sbin:/usr/sbin:/usr/local/bin:/usr/local/sbin"
-PROMPT_COMMAND={{ prompt_command }}
 
 # Alias definitions.
 if [ -f ~/.bash_aliases ]; then
@@ -102,10 +102,3 @@ fi
 # make less more friendly for non-text input files, see lesspipe(1)
 [ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
 
-# set a fancy prompt (non-color, unless we know we "want" color)
-case "$TERM" in
-    xterm-color|*-256color) color_prompt=yes;;
-esac
-
-unset use_color safe_term match_lhs
-#source /etc/profile
