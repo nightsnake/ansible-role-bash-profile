@@ -1,12 +1,11 @@
 ---
-# meta/main.yml
 galaxy_info:
-  author: "nightsnake"
-  name: "ansible-awesome-software"
-  description: "Ansible role for customizing bashrc file"
-  license: "MIT"
-  min_ansible_version: "2.25"
-
+  role_name: bash_profile
+  namespace: nightsnake
+  author: nightsnake
+  description: Deploy a customized .bashrc with a fancy prompt, aliases and history settings
+  license: MIT
+  min_ansible_version: "2.14"
   platforms:
     - name: Debian
       versions:
@@ -16,11 +15,19 @@ galaxy_info:
       versions:
         - jammy
         - noble
-        - wily
-    - name: LinuxMint
+        - resolute
+    - name: EL
       versions:
-        - virginia
-        - wilma
-        - zena
+        - all
+    - name: Fedora
+      versions:
+        - all
+  galaxy_tags:
+    - bash
+    - bashrc
+    - prompt
+    - aliases
+    - shell
+    - system
 
-  dependencies: []
+dependencies: []
